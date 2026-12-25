@@ -84,6 +84,11 @@
       a.customState = written[`${uri}|${a.uid}`] === sig(t) ? "ours" : "yours";
       if (a.customState === "yours") keepLink.add(a.uid); // von dir gebaute Übergänge bleiben standardmäßig
     });
+    if (state.suggFor !== uri) {
+      state.suggFor = uri;
+      state.suggSeen = new Set();
+      state.suggSeenKeys = new Set();
+    }
     state.src = {
       uri, name: meta?.name || "Playlist", items, keepPos: new Set(), keepLink, removed: new Set(), added: [],
       skipped: raw.length - items.length,

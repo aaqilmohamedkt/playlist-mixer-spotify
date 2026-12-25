@@ -431,3 +431,50 @@ test("Mix buttons use adjacent playlist rows even when some entries are not trac
   for (; row < items.length; row++) await click({ stopPropagation() {} });
   assert.deepEqual(calls, [["track:B", "track:C"], ["track:D", "track:E"]]);
 });
+
+test("switching playlists resets seen suggestions while reloading the same playlist preserves them", async () => {
+  const song = (uri, artist) => ({ uri, name: uri, artists: [{ uri: artist, name: artist }] });
+  const state = {};
+  const ctx = vm.createContext({
+    console,
+    state,
+    store: () => null,
+    safe: async (f) => { try { return await f(); } catch { return null; } },
+    songKey: (t) => t.name,
+    pool: async (a, _n, f) => { for (const x of a) await f(x); },
+    features: async () => {},
+    radioTracks: async () => [],
+    artistInfo: async () => ({ related: [], top: [song("hit 1", "Band X"), song("hit 2", "Band X")] }),
+    P: { PlaylistAPI: { getContents: async () => ({ items: [] }), getMetadata: async () => ({ name: "p" }) } },
+  });
+  vm.runInContext(
+    `${read("src/20-vorschlaege.js")}\n${read("src/40-playlists.js")}\n${read("src/55-vorschlaege-mehr.js")}\nglobalThis.suggest = suggestForPlaylistMode; globalThis.load = loadSource;`,
+    ctx,
+  );
+
+  await ctx.load("playlist A");
+  const tracksA = [song("playlist A own song", "Band X")];
+  const firstA = await ctx.suggest(tracksA, "similar");
+  assert.deepEqual(Array.from(firstA, (c) => c.track.uri).sort(), ["hit 1", "hit 2"]);
+  state.suggSeenKeys.add("playlist A own song");
+
+  // Reloading the same playlist (e.g. after adding/removing a song) keeps seen tracks hidden.
+  await ctx.load("playlist A");
+  const secondA = await ctx.suggest(tracksA, "similar");
+  assert.deepEqual(Array.from(secondA), []);
+  assert.equal(state.suggSeenKeys.has("playlist A own song"), true);
+
+  // Reopening the same playlist after state.src is cleared (e.g. after saving edits) keeps seen tracks hidden.
+  state.src = null;
+  await ctx.load("playlist A");
+  const thirdA = await ctx.suggest(tracksA, "similar");
+  assert.deepEqual(Array.from(thirdA), []);
+  assert.equal(state.suggSeenKeys.has("playlist A own song"), true);
+
+  // Switching to a different playlist resets both suggSeen and suggSeenKeys.
+  await ctx.load("playlist B");
+  assert.equal(state.suggSeen.size, 0);
+  assert.equal(state.suggSeenKeys.size, 0);
+  const firstB = await ctx.suggest([song("playlist B own song", "Band X")], "similar");
+  assert.deepEqual(Array.from(firstB, (c) => c.track.uri).sort(), ["hit 1", "hit 2"]);
+});
