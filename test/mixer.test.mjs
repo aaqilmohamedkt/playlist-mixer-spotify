@@ -478,3 +478,23 @@ test("switching playlists resets seen suggestions while reloading the same playl
   const firstB = await ctx.suggest([song("playlist B own song", "Band X")], "similar");
   assert.deepEqual(Array.from(firstB, (c) => c.track.uri).sort(), ["hit 1", "hit 2"]);
 });
+
+
+test("genre detection matches Hip-Hop and ignores travel, therapy and salt", () => {
+  const src = read("src/55-vorschlaege-mehr.js");
+  const start = src.indexOf("const GENRES = [");
+  const end = src.indexOf("];", start) + 2;
+  const ctx = vm.createContext({});
+  vm.runInContext(`${src.slice(start, end)}\nglobalThis.GENRES = GENRES;`, ctx);
+  const genre = (name) => ctx.GENRES.find((g) => g.re.test(name))?.key;
+  assert.equal(genre("Hip-Hop"), "rap");
+  assert.equal(genre("Deutschrap"), "rap");
+  assert.equal(genre("Warehouse Techno"), "electronic");
+  assert.equal(genre("K-Pop"), "pop");
+  assert.equal(genre("Punk Rock"), "rock");
+  assert.equal(genre("Soulful"), "soul");
+  assert.equal(genre("Travel"), undefined);
+  assert.equal(genre("Graveyard"), undefined);
+  assert.equal(genre("Therapy"), undefined);
+  assert.equal(genre("Salt"), undefined);
+});
