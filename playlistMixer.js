@@ -2159,10 +2159,10 @@
   const LANG_OF = { DE: "de", AT: "de", CH: "de", FR: "fr", BE: "fr", GB: "en", US: "en", CA: "en", AU: "en", IE: "en", IT: "it", ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", TR: "tr", NL: "nl", PL: "pl", BR: "pt", PT: "pt", SE: "sv", NO: "no", DK: "da", RU: "ru", GR: "el", RO: "ro", MA: "ar", DZ: "ar", EG: "ar", JP: "ja", KR: "ko" };
   const LANG_NAME = { de: "Deutsch", fr: "Französisch", en: "Englisch", it: "Italienisch", es: "Spanisch", tr: "Türkisch", nl: "Niederländisch", pl: "Polnisch", pt: "Portugiesisch", ko: "Koreanisch", ja: "Japanisch" };
   const GENRES = [
-    [/rap|hip ?hop|trap|drill|modus mio|straße|street/i, "rap"],
+    [/rap(?![a-z])|hip[ -]?hop|trap|drill|modus mio|straße|street/i, "rap"],
     [/r&b|rnb|soul/i, "rnb"],
-    [/techno|house|edm|dance|electro|rave/i, "electronic"],
-    [/indie|alternative|alt /i, "indie"],
+    [/techno|house|edm|dance|electro|\brave\b/i, "electronic"],
+    [/indie|alternative|\balt\b/i, "indie"],
     [/rock|punk|metal/i, "rock"],
     [/schlager/i, "schlager"],
     [/pop|hits|charts/i, "pop"],
